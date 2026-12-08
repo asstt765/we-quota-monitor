@@ -1,0 +1,38 @@
+# Python bytecode & packaging artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.egg-info/
+.eggs/
+*.spec
+
+# Virtual environments & tool caches
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# WE Quota Monitor local runtime state & DPAPI encrypted sessions (NEVER commit)
+*.bin
+we_quota.json
+usage_log.json
+settings.json
+instance.json
+port.txt
+error.log
+
+# Environment & secret files
+.env
+.env.*
+*.secret
+*.pem
+*.key
+
+# OS & editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

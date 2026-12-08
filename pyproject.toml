@@ -1,0 +1,88 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "we-quota-monitor"
+version = "2.0.0"
+description = "Local-first bilingual desktop and web dashboard for WE (Telecom Egypt) home internet quota tracking, live speed telemetry, and Huawei VDSL router QoS and device management."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "WE Quota Monitor Contributors" }
+]
+keywords = [
+    "telecom-egypt",
+    "we-internet",
+    "quota-monitor",
+    "bandwidth-monitor",
+    "huawei-router",
+    "qos",
+    "vdsl",
+    "network-telemetry",
+    "pystray",
+    "pywebview",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Arabic",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+    "Topic :: System :: Networking :: Monitoring",
+]
+dependencies = [
+    "psutil>=5.9.0",
+    "requests>=2.31.0",
+    "urllib3>=2.0.0",
+]
+
+[project.optional-dependencies]
+desktop = [
+    "Pillow>=10.0.0",
+    "pystray>=0.19.5",
+    "pywebview>=5.0; sys_platform == 'win32'",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/asstt765/we-quota-monitor"
+Repository = "https://github.com/asstt765/we-quota-monitor"
+Releases = "https://github.com/asstt765/we-quota-monitor/releases/latest"
+Issues = "https://github.com/asstt765/we-quota-monitor/issues"
+Changelog = "https://github.com/asstt765/we-quota-monitor/blob/main/CHANGELOG.md"
+
+[project.scripts]
+we-monitor = "we_monitor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+we_monitor = ["py.typed", "assets/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501"]

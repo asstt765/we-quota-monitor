@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build-windows-portable:
+    name: Build Portable Windows x64 Archive
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install desktop dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[desktop]" pyinstaller
+
+      - name: Build portable Windows executable and archive
+        run: powershell -ExecutionPolicy Bypass -File scripts/build_windows.ps1 -BuildOnly
+
+      - name: Verify portable executable version output
+        shell: powershell
+        run: |
+          $ver = (& .\dist\WEMonitor\WEMonitor.exe --version | Out-String).Trim()
+          Write-Host "Built executable version: $ver"
+          if ($ver -notmatch "2\.0\.0") {
+            throw "Unexpected executable version output: $ver"
+          }
+
+      - name: Upload portable Windows archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WEMonitor-Windows-x64
+          path: dist/WEMonitor-Windows-x64.zip
+          if-no-files-found: error
+
+  publish-release:
+    name: Build Python Packages & Publish GitHub Release
+    needs: build-windows-portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tooling and package
+        run: |
+          python -m pip install --upgrade pip build
+          python -m pip install .
+
+      - name: Run verification suite
+        env:
+          PYTHONUTF8: "1"
+          WE_MONITOR_HOME: ${{ runner.temp }}/we_monitor_release
+        run: python -m unittest discover -s tests -v
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Download portable Windows archive into dist
+        uses: actions/download-artifact@v4
+        with:
+          name: WEMonitor-Windows-x64
+          path: dist
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum *.whl *.tar.gz WEMonitor-Windows-x64.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/WEMonitor-Windows-x64.zip
+            dist/SHA256SUMS.txt

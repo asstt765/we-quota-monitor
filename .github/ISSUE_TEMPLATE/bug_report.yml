@@ -1,0 +1,51 @@
+name: Bug Report
+description: Report a reproducible bug in WE Quota Monitor (WE API, Huawei Router QoS, Tray, or Web UI)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! **Privacy reminder:** Never paste your real landline number, passwords, `.bin` session files, personal Wi-Fi SSIDs, or device MAC addresses. Use masked examples such as `02****6789` or `AA:BB:CC:11:22:01`.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - WE Quota & CAPTCHA Login (api-my.te.eg)
+        - Huawei Router QoS & Device Management
+        - Dashboard UI (Arabic RTL / English LTR / Mobile)
+        - Windows Portable EXE / System Tray
+        - Cross-Platform Browser / CLI Mode
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: OS, Python / EXE Version, and Router Model
+      description: Example - Windows 11 23H2, Portable EXE v2.0.0, Huawei DN8245V-56
+      placeholder: "Windows 11 / Python 3.11 / v2.0.0 / Huawei DN8245V-56"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Provide clear steps (or confirm whether it reproduces in `we-monitor --demo --browser`).
+      placeholder: |
+        1. Launch `we-monitor --demo --browser`
+        2. Open the Router & Devices tab
+        3. Click ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+      description: What did you expect to happen, and what happened instead? Include sanitized error logs if available.
+    validations:
+      required: true

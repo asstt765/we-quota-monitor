@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="we-csrf-token" content="{{CSRF_TOKEN}}">
+  <title data-i18n="docTitle">WE Monitor — متابعة الباقة والسرعة</title>
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/dashboard.css?v=2.0.0">
+  <script src="/assets/dashboard.js?v=2.0.0" defer></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+          <circle cx="12" cy="20" r="1.35" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-title-row">
+          <h1><span class="brand-accent">WE</span> <span data-i18n="brandTitle">Monitor — متابعة الباقة والسرعة</span></h1>
+          <span id="demoBadge" class="badge-demo hidden" data-i18n="demoBadge">✨ وضع المعاينة</span>
+        </div>
+        <div class="pill" id="statusPill">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="statusText" data-i18n="loadingStatus">جاري التحميل...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-ghost btn-sm" id="langToggleBtn" data-i18n-title="langToggleTip" title="Switch language / تغيير اللغة">
+        <span aria-hidden="true">🌐</span>
+        <span id="langToggleLabel">English</span>
+      </button>
+      <button type="button" class="btn-ghost btn-sm" id="themeToggleBtn" data-i18n-title="themeToggleTip" title="تبديل المظهر الفاتح والداكن">
+        <span id="themeToggleIcon" aria-hidden="true">☀️</span>
+        <span id="themeToggleLabel" data-i18n="themeLight">فاتح</span>
+      </button>
+      <button type="button" class="btn-primary btn-sm hidden" id="refreshBtn">
+        <span aria-hidden="true">🔄</span>
+        <span id="refreshBtnLabel" data-i18n="refreshQuota">تحديث الباقة</span>
+      </button>
+      <button type="button" class="btn-ghost btn-sm" id="hideBtn" data-i18n-title="hideTip" title="تصغير البرنامج في الخلفية بجانب الساعة">
+        <span aria-hidden="true">🔽</span>
+        <span data-i18n="hideToTray">للخلفية</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs-shell" aria-label="Main sections">
+    <div class="tabs-bar" role="tablist">
+      <button type="button" role="tab" class="tab-btn active" id="tabBtnOverview" aria-selected="true" aria-controls="panelOverview">
+        <span aria-hidden="true">📊</span>
+        <span data-i18n="tabOverview">نظرة عامة</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" id="tabBtnRouter" aria-selected="false" aria-controls="panelRouter" tabindex="-1">
+        <span aria-hidden="true">📡</span>
+        <span data-i18n="tabRouter">الراوتر والأجهزة</span>
+        <span id="tabRouterBadge" class="tab-count hidden ltr-num">0</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" id="tabBtnSettings" aria-selected="false" aria-controls="panelSettings" tabindex="-1">
+        <span aria-hidden="true">⚙️</span>
+        <span data-i18n="tabSettings">الإعدادات والتنبيهات</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== TAB 1: OVERVIEW ==================== -->
+  <main id="panelOverview" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnOverview">
+
+    <div id="alertBanner" class="banner span-12 hidden" role="status" aria-live="polite">
+      <div class="banner-content" id="alertMsg"></div>
+      <div class="actions">
+        <button type="button" class="btn-primary btn-sm hidden" id="openCaptchaBannerBtn" data-i18n="enterCaptchaBtn">🔐 إدخال رمز التحقق</button>
+      </div>
+    </div>
+
+    <!-- WE Login Card (shown when !r.has_data) -->
+    <section class="card span-12 hidden" id="loginCard">
+      <div class="login-box">
+        <h2 data-i18n="loginTitle">🔐 تسجيل الدخول بحساب WE</h2>
+        <p class="lead" data-i18n="loginLead">
+          اكتب رقم الأرضي وكلمة سر my.te.eg مرة واحدة — يحفظ البرنامج الجلسة مشفّرة محلياً ويجدّد قراءة الباقة تلقائياً.
+        </p>
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="landline" data-i18n="landlineLabel">👤 رقم التليفون الأرضي (بكود المحافظة)</label>
+            <input id="landline" class="input-ltr" data-i18n-placeholder="landlinePlaceholder" placeholder="مثال: 0223456789 أو 034567890" inputmode="numeric" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="password" data-i18n="passwordLabel">🔑 كلمة سر حساب my.te.eg / تطبيق My WE</label>
+            <div class="pass-row">
+              <input id="password" class="input-ltr" type="password" autocomplete="current-password" required>
+              <button type="button" class="btn-ghost" id="eyeBtn" data-i18n-title="showPasswordTip" title="إظهار / إخفاء كلمة السر" aria-label="Toggle password visibility">👁️</button>
+            </div>
+          </div>
+          <div class="actions form-actions">
+            <button type="submit" class="btn-primary btn-grow" id="loginBtn" data-i18n="loginSubmit">دخول وحفظ الجلسة ✅</button>
+            <button type="button" class="btn-ghost" id="loginManualBtn" data-i18n="manualEntryBtn">✏️ إدخال يدوي</button>
+          </div>
+          <div class="err-txt" id="loginErr" role="alert"></div>
+          <div class="note note-center" data-i18n="dpapiNote">
+            🛡️ تُحفظ الجلسة محلياً فقط ومشفّرة عبر Windows DPAPI على حساب جهازك.
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Quota SVG Ring Card -->
+    <section class="card span-5 hidden" id="quotaCard">
+      <div class="card-head">
+        <h2 data-i18n="quotaCardTitle">📦 رصيد الباقة</h2>
+        <span class="tag ltr-num" id="offerTag">--</span>
+      </div>
+      <div class="ring-wrap">
+        <svg viewBox="0 0 184 184" width="176" height="176" aria-hidden="true">
+          <circle class="ring-track" cx="92" cy="92" r="76" stroke-width="14" fill="none"/>
+          <circle id="arc" class="ring-arc" cx="92" cy="92" r="76" stroke-width="14" fill="none"
+                  stroke-linecap="round" stroke-dasharray="477.52" stroke-dashoffset="477.52"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-val ltr-num" id="remain">--</div>
+          <div class="ring-sub" id="remainUnit" data-i18n="gbRemaining">جيجا متبقية</div>
+        </div>
+      </div>
+      <div class="mini-grid">
+        <div class="mini-tile">
+          <div class="k" data-i18n="usedLabel">المستهلك</div>
+          <div class="v ltr-num" id="used">--</div>
+        </div>
+        <div class="mini-tile">
+          <div class="k" data-i18n="totalLabel">الإجمالي</div>
+          <div class="v ltr-num" id="total">--</div>
+        </div>
+        <div class="mini-tile">
+          <div class="k" data-i18n="usedPctLabel">نسبة السحب</div>
+          <div class="v ltr-num" id="pct">--</div>
+        </div>
+      </div>
+      <div class="bundles hidden" id="bundlesList"></div>
+      <div class="note" id="fetchedNote"></div>
+    </section>
+
+    <!-- Plan & Renewal Card -->
+    <section class="card span-7 hidden" id="dateCard">
+      <div class="card-head">
+        <h2 data-i18n="planCardTitle">📅 تفاصيل الباقة والتجديد</h2>
+        <span class="tag" id="sessionTag">--</span>
+      </div>
+      <div class="kv"><span data-i18n="subscriberLabel">👤 اسم المشترك</span><b id="name">—</b></div>
+      <div class="kv"><span data-i18n="offerLabel">🏷️ الباقة</span><b id="offerName">—</b></div>
+      <div class="kv hidden" id="planSpeedRow"><span data-i18n="planSpeedLabel">🚀 سرعة الباقة</span><b id="planSpeed">—</b></div>
+      <div class="kv hidden" id="renewedRow"><span data-i18n="renewedLabel">🔁 تاريخ الاشتراك / التجديد</span><b class="ltr-num" id="renewed">—</b></div>
+      <div class="kv"><span data-i18n="expiresLabel">🗓️ ميعاد التجديد القادم</span><b class="ltr-num" id="expires">—</b></div>
+      <div class="kv"><span data-i18n="daysLeftLabel">⏳ الأيام المتبقية</span><b id="daysLeft">—</b></div>
+      <div class="kv"><span data-i18n="dailyAllowLabel">🎯 المعدل اليومي المتاح</span><b id="daily">—</b></div>
+      <div class="kv hidden" id="balanceRow"><span data-i18n="balanceLabel">💰 الرصيد الحالي</span><b id="balance">—</b></div>
+      <div class="kv hidden" id="renewalCostRow"><span data-i18n="renewalCostLabel">💳 تكلفة التجديد (شامل الضريبة)</span><b id="renewalCost">—</b></div>
+      <div class="kv"><span data-i18n="etaLabel">⚡ تكفي بالسرعة الحالية</span><b id="eta">—</b></div>
+    </section>
+
+    <!-- Live Speed Sparkline Card -->
+    <section class="card span-6" id="speedCard">
+      <div class="card-head">
+        <h2 data-i18n="speedCardTitle">⚡ السرعة اللحظية</h2>
+        <span class="tag" id="adapterTag">--</span>
+      </div>
+      <div class="tiles-3">
+        <div class="tile">
+          <div class="label" data-i18n="downloadLabel">📥 التحميل</div>
+          <div class="big ltr-num accent-down" id="down">0.0</div>
+          <div class="sub ltr-num" id="downSub">Mbps · 0.00 MB/s</div>
+        </div>
+        <div class="tile">
+          <div class="label" data-i18n="uploadLabel">📤 الرفع</div>
+          <div class="big ltr-num accent-up" id="up">0.0</div>
+          <div class="sub ltr-num" id="upSub">Mbps · 0.00 MB/s</div>
+        </div>
+        <div class="tile">
+          <div class="label" data-i18n="peakLabel">🏔️ أعلى سرعة</div>
+          <div class="big ltr-num" id="peak">0.0</div>
+          <div class="sub ltr-num">Mbps</div>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="chart" aria-label="Live network speed sparkline"></canvas>
+      </div>
+      <div class="legend-row">
+        <div class="legend">
+          <span><i class="swatch-down"></i><span data-i18n="legendDown">تحميل (Download)</span></span>
+          <span><i class="swatch-up"></i><span data-i18n="legendUp">رفع (Upload)</span></span>
+        </div>
+      </div>
+      <div class="kv kv-compact">
+        <span data-i18n="sessionUsageLabel">استهلاك الجلسة الحالية</span>
+        <b id="session">—</b>
+      </div>
+    </section>
+
+    <!-- Today & 7-Day Usage Card -->
+    <section class="card span-6" id="usageCard">
+      <div class="card-head">
+        <h2 data-i18n="todayCardTitle">📆 استهلاك اليوم وآخر 7 أيام</h2>
+        <div class="actions">
+          <span class="tag ltr-num" id="todayDate">--</span>
+          <button type="button" class="btn-ghost btn-sm" id="exportCsvBtn">
+            <span aria-hidden="true">📥</span>
+            <span data-i18n="exportCsv">تصدير CSV</span>
+          </button>
+        </div>
+      </div>
+      <div class="tiles-3">
+        <div class="tile">
+          <div class="label" data-i18n="lineTodayLabel">🌐 الخط بالكامل</div>
+          <div class="big ltr-num" id="lineToday">--</div>
+          <div class="sub" id="lineSince" data-i18n="afterLoginHint">تظهر بعد الربط</div>
+        </div>
+        <div class="tile">
+          <div class="label" data-i18n="pcTodayLabel">💻 هذا الجهاز</div>
+          <div class="big ltr-num" id="pcToday">0.00 GB</div>
+          <div class="sub ltr-num" id="pcSplit">↓ 0.00 · ↑ 0.00 GB</div>
+        </div>
+        <div class="tile">
+          <div class="label" data-i18n="dailyRatioLabel">🎯 من حصة اليوم</div>
+          <div class="big ltr-num" id="todayPct">--</div>
+          <div class="sub" id="todayAllow" data-i18n="calcAfterSync">تُحسب مع الباقة</div>
+        </div>
+      </div>
+      <div class="bar-bg" aria-hidden="true"><div class="bar-fill" id="todayBar"></div></div>
+      <div class="subhead-row">
+        <h3 class="subhead-title" data-i18n="last7DaysTitle">🗓️ سجل آخر 7 أيام</h3>
+        <span class="note-inline" data-i18n="savedLocallyHint">محفوظ محلياً</span>
+      </div>
+      <div id="daysGrid" class="days-grid"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== TAB 2: ROUTER & DEVICES ==================== -->
+  <section id="panelRouter" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnRouter">
+
+    <div class="card span-12" id="routerCard">
+      <div class="card-head router-head">
+        <div>
+          <h2 data-i18n="routerCardTitle">📡 راوتر Huawei والأجهزة المتصلة</h2>
+          <p class="sub-caption" id="routerModelLine" data-i18n="routerSubtitle">إدارة سرعات الشبكة والأجهزة والحظر المباشر على الراوتر</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-ghost btn-sm hidden" id="routerRefreshBtn">
+            <span aria-hidden="true">🔄</span>
+            <span data-i18n="refreshDevices">تحديث الأجهزة</span>
+          </button>
+          <button type="button" class="btn-primary btn-sm" id="routerCfgBtn">
+            <span aria-hidden="true">⚙️</span>
+            <span id="routerCfgLabel" data-i18n="connectRouterBtn">ربط الراوتر</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="dslPills" class="dsl-bar hidden"></div>
+
+      <div id="routerLoading" class="empty-box" data-i18n="routerChecking">
+        ⏳ جاري التحقق من اتصال الراوتر...
+      </div>
+
+      <div id="routerUnconfigured" class="empty-box hidden">
+        <p class="empty-lead" data-i18n="routerUnconfLead">
+          اربط راوتر Huawei DN8245V / DG8045 (على 192.168.1.1) لعرض جميع الأجهزة المتصلة، واستهلاك شبكتي 2.4G و 5G، وتحديد السرعة أو حظر أي جهاز مباشرة من الراوتر.
+        </p>
+        <button type="button" class="btn-primary btn-sm" id="routerSetupBtn" data-i18n="connectRouterNow">🔗 ربط الراوتر الآن</button>
+      </div>
+
+      <div id="routerBody" class="hidden">
+        <div class="err-txt router-err" id="routerErr" role="alert"></div>
+
+        <div class="band-grid">
+          <div class="band-card">
+            <div class="band-top">
+              <div class="band-title-group">
+                <span class="badge-band">2.4G</span>
+                <span class="band-name ltr-num" id="b24Ssid">--</span>
+              </div>
+              <div class="band-badges">
+                <span class="tag" id="b24Online">0</span>
+                <span class="tag" id="b24Cap">--</span>
+              </div>
+            </div>
+            <div class="band-gb" id="b24Usage">--</div>
+            <div class="speed-pills" id="b24Pills"></div>
+          </div>
+
+          <div class="band-card">
+            <div class="band-top">
+              <div class="band-title-group">
+                <span class="badge-band g5">5G</span>
+                <span class="band-name ltr-num" id="b5Ssid">--</span>
+              </div>
+              <div class="band-badges">
+                <span class="tag" id="b5Online">0</span>
+                <span class="tag" id="b5Cap">--</span>
+              </div>
+            </div>
+            <div class="band-gb" id="b5Usage">--</div>
+            <div class="speed-pills" id="b5Pills"></div>
+          </div>
+        </div>
+
+        <div class="dev-toolbar">
+          <div class="search-wrap">
+            <input type="search" id="devSearch" class="search-input" data-i18n-placeholder="devSearchPlaceholder" placeholder="🔍 ابحث بالاسم أو IP أو MAC...">
+          </div>
+          <div class="actions">
+            <button type="button" class="sp-pill active" id="filterOnlineBtn">
+              <span aria-hidden="true">🟢</span>
+              <span data-i18n="onlineNowFilter">المتصل الآن</span>
+              (<span id="onlineCnt" class="ltr-num">0</span>)
+            </button>
+            <button type="button" class="sp-pill" id="filterAllBtn">
+              <span aria-hidden="true">📋</span>
+              <span data-i18n="allDevicesFilter">كل الأجهزة</span>
+              (<span id="totalCnt" class="ltr-num">0</span>)
+            </button>
+          </div>
+          <span class="note-inline" id="routerUpdated"></span>
+        </div>
+
+        <div class="dev-list" id="devList"></div>
+
+        <div class="note" data-i18n="routerHardwareNote">
+          💡 تُطبّق حدود السرعة (QoS) والحظر مباشرة داخل الراوتر وتستمر 24/7 حتى بعد إغلاق الكمبيوتر.
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ==================== TAB 3: SETTINGS & ALERTS ==================== -->
+  <section id="panelSettings" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnSettings">
+
+    <div class="card span-6">
+      <div class="card-head">
+        <h2 data-i18n="generalSettingsTitle">⚙️ التشغيل والتحديث التلقائي</h2>
+      </div>
+      <div class="settings-stack">
+        <label class="setting-row" for="optAutoRefresh">
+          <div class="setting-copy">
+            <strong data-i18n="optAutoRefreshTitle">تحديث تلقائي لرصيد WE</strong>
+            <span data-i18n="optAutoRefreshDesc">يبقي الجلسة نشطة ويحدّث الاستهلاك في الخلفية</span>
+          </div>
+          <input type="checkbox" id="optAutoRefresh">
+        </label>
+
+        <div class="setting-row">
+          <div class="setting-copy">
+            <label for="optRefreshMins"><strong data-i18n="optIntervalTitle">الفاصل الزمني للتحديث (دقائق)</strong></label>
+            <span data-i18n="optIntervalDesc">من 3 إلى 120 دقيقة</span>
+          </div>
+          <input type="number" id="optRefreshMins" class="num-input ltr-num" min="3" max="120" step="1" value="8">
+        </div>
+
+        <label class="setting-row" for="optAutostart">
+          <div class="setting-copy">
+            <strong data-i18n="optAutostartTitle">تشغيل تلقائي مع ويندوز</strong>
+            <span data-i18n="optAutostartDesc">يبدأ صامتاً في الخلفية بجانب الساعة عند فتح الجهاز</span>
+          </div>
+          <input type="checkbox" id="optAutostart">
+        </label>
+
+        <label class="setting-row" for="optTray">
+          <div class="setting-copy">
+            <strong data-i18n="optTrayTitle">تصغير للخلفية عند إغلاق النافذة (X)</strong>
+            <span data-i18n="optTrayDesc">يحرّر ذاكرة الواجهة مع استمرار المراقبة في الخلفية</span>
+          </div>
+          <input type="checkbox" id="optTray">
+        </label>
+      </div>
+    </div>
+
+    <div class="card span-6">
+      <div class="card-head">
+        <h2 data-i18n="alertsSettingsTitle">🔔 تنبيهات استهلاك الباقة الذكية</h2>
+      </div>
+      <div class="settings-stack">
+        <label class="setting-row" for="optAlert80">
+          <div class="setting-copy">
+            <strong data-i18n="optAlert80Title">تنبيه عند استهلاك 80% من الباقة</strong>
+            <span data-i18n="optAlert80Desc">تحذير مبكر لمتابعة الأيام المتبقية</span>
+          </div>
+          <input type="checkbox" id="optAlert80" checked>
+        </label>
+
+        <label class="setting-row" for="optAlert90">
+          <div class="setting-copy">
+            <strong data-i18n="optAlert90Title">تنبيه عند استهلاك 90% من الباقة</strong>
+            <span data-i18n="optAlert90Desc">تنبيه مرتفع قبل نفاد الرصيد الأساسي</span>
+          </div>
+          <input type="checkbox" id="optAlert90" checked>
+        </label>
+
+        <label class="setting-row" for="optAlert100">
+          <div class="setting-copy">
+            <strong data-i18n="optAlert100Title">تنبيه عند نفاد الباقة (100%)</strong>
+            <span data-i18n="optAlert100Desc">تنبيه حرج عند انتهاء الجيجات المتاحة</span>
+          </div>
+          <input type="checkbox" id="optAlert100" checked>
+        </label>
+
+        <label class="setting-row" for="optDailyBudget">
+          <div class="setting-copy">
+            <strong data-i18n="optDailyBudgetTitle">تنبيه تجاوز المعدل اليومي المسموح</strong>
+            <span data-i18n="optDailyBudgetDesc">ينبّهك إذا تخطى سحب اليوم الحصة اليومية المتوازنة</span>
+          </div>
+          <input type="checkbox" id="optDailyBudget" checked>
+        </label>
+      </div>
+    </div>
+
+    <div class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="accountDataTitle">🗂️ البيانات والحسابات المتصلة</h2>
+        <span class="note-inline" id="settingsSavedStatus"></span>
+      </div>
+      <div class="settings-actions-bar">
+        <div class="actions">
+          <button type="button" class="btn-ghost" id="manualBtn" data-i18n="manualQuotaBtn">✏️ إدخال رصيد الباقة يدوياً</button>
+          <button type="button" class="btn-ghost" id="exportCsvSettingsBtn" data-i18n="exportUsageCsvBtn">📥 تصدير السجل (CSV)</button>
+          <button type="button" class="btn-ghost" id="exportJsonBtn" data-i18n="exportUsageJsonBtn">📄 تصدير السجل (JSON)</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-ghost hidden" id="logoutBtn" data-i18n="disconnectWeBtn">🚪 فصل حساب WE</button>
+          <button type="button" class="btn-ghost hidden" id="routerDisconnectSettingsBtn" data-i18n="disconnectRouterBtn">📡 فصل الراوتر</button>
+          <button type="button" class="btn-danger" id="quitBtn" data-i18n="quitAppBtn">❌ إغلاق البرنامج نهائياً</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Official WE CAPTCHA Modal (human-only when requireInteraction=true) -->
+  <div class="modal-bg hidden" id="captchaModal" role="dialog" aria-modal="true" aria-labelledby="captchaModalTitle">
+    <div class="modal">
+      <h3 id="captchaModalTitle" data-i18n="captchaTitle">🔐 رمز التحقق من موقع WE</h3>
+      <p class="note modal-lead" data-i18n="captchaDesc">طلبت بوابة WE التحقق البشري — اكتب الحروف والأرقام الظاهرة في الصورة:</p>
+      <div class="cap-img-wrap"><img id="captchaImg" alt="WE Verification Captcha"></div>
+      <form id="captchaForm">
+        <div class="field">
+          <input id="captchaInput" class="input-ltr" data-i18n-placeholder="captchaPlaceholder" placeholder="اكتب الرمز هنا..." autocomplete="off" required>
+        </div>
+        <div class="err-txt" id="captchaErr" role="alert"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary" id="captchaSubmitBtn" data-i18n="confirmBtn">تأكيد ✅</button>
+          <button type="button" class="btn-ghost" id="captchaReloadBtn" data-i18n="reloadCaptchaBtn">🔄 صورة أخرى</button>
+          <button type="button" class="btn-ghost" id="captchaCancelBtn" data-i18n="cancelBtn">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Router Login Modal -->
+  <div class="modal-bg hidden" id="routerModal" role="dialog" aria-modal="true" aria-labelledby="routerModalTitle">
+    <div class="modal">
+      <h3 id="routerModalTitle" data-i18n="routerModalConnectTitle">📡 ربط راوتر Huawei</h3>
+      <div id="routerSavedBadge" class="saved-badge hidden" data-i18n="routerSavedNotice">
+        🔒 كلمة السر محفوظة ومشفّرة (Windows DPAPI) — يتم تجديد الجلسة تلقائياً. اترك الحقل فارغاً للاحتفاظ بها أو اكتب كلمة السر الجديدة.
+      </div>
+      <form id="routerForm">
+        <div class="field">
+          <label for="rUrl" data-i18n="routerUrlLabel">🌐 عنوان الراوتر</label>
+          <input id="rUrl" class="input-ltr" value="https://192.168.1.1" required>
+        </div>
+        <div class="field">
+          <label for="rUser" data-i18n="routerUserLabel">👤 اسم المستخدم</label>
+          <input id="rUser" class="input-ltr" value="admin" required>
+        </div>
+        <div class="field">
+          <label for="rPass">
+            <span data-i18n="routerPassLabel">🔑 كلمة سر الراوتر</span>
+            <span id="rPassHint" class="pass-hint"></span>
+          </label>
+          <input id="rPass" class="input-ltr" type="password" autocomplete="current-password" data-i18n-placeholder="routerPassPlaceholder" placeholder="اكتب كلمة سر الراوتر...">
+        </div>
+        <div class="err-txt" id="routerModalErr" role="alert"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary" id="routerSaveBtn" data-i18n="saveAndConnectBtn">حفظ واتصال ✅</button>
+          <button type="button" class="btn-danger hidden" id="routerDisconnectBtn" data-i18n="disconnectShortBtn">فصل</button>
+          <button type="button" class="btn-ghost" id="routerCancelBtn" data-i18n="cancelBtn">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Manual Quota Fallback Modal -->
+  <div class="modal-bg hidden" id="manualModal" role="dialog" aria-modal="true" aria-labelledby="manualModalTitle">
+    <div class="modal">
+      <h3 id="manualModalTitle" data-i18n="manualModalTitle">✏️ إدخال رصيد الباقة يدوياً</h3>
+      <form id="manualForm">
+        <div class="field">
+          <label for="mTotal" data-i18n="manualTotalLabel">📊 إجمالي الباقة (GB)</label>
+          <input id="mTotal" class="input-ltr" type="number" step="0.01" min="1" placeholder="250" required>
+        </div>
+        <div class="field">
+          <label for="mRemain" data-i18n="manualRemainLabel">✅ المتبقي الآن (GB)</label>
+          <input id="mRemain" class="input-ltr" type="number" step="0.01" min="0" placeholder="157.6" required>
+        </div>
+        <div class="field">
+          <label for="mExpires" data-i18n="manualExpiresLabel">📅 تاريخ التجديد (اختياري)</label>
+          <input id="mExpires" class="input-ltr" type="date">
+        </div>
+        <div class="err-txt" id="manualErr" role="alert"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary" id="manualSaveBtn" data-i18n="saveBtn">حفظ ✅</button>
+          <button type="button" class="btn-ghost" id="manualCancelBtn" data-i18n="cancelBtn">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Device Nickname Modal -->
+  <div class="modal-bg hidden" id="nicknameModal" role="dialog" aria-modal="true" aria-labelledby="nicknameModalTitle">
+    <div class="modal">
+      <h3 id="nicknameModalTitle" data-i18n="nicknameModalTitle">✏️ تسمية الجهاز</h3>
+      <p class="note modal-lead">
+        <span data-i18n="nicknameTargetPrefix">الجهاز:</span>
+        <b id="nickOriginal" class="ltr-num">--</b>
+        (<span id="nickMac" class="ltr-num">--</span>)
+      </p>
+      <form id="nicknameForm">
+        <div class="field">
+          <label for="nickInput" data-i18n="nicknameInputLabel">🏷️ الاسم المخصّص (اتركه فارغاً لاستعادة اسم الراوتر)</label>
+          <input id="nickInput" maxlength="48" data-i18n-placeholder="nicknamePlaceholder" placeholder="مثال: لابتوب العمل / شاشة الصالة">
+        </div>
+        <div class="err-txt" id="nicknameErr" role="alert"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary" id="nicknameSaveBtn" data-i18n="saveBtn">حفظ ✅</button>
+          <button type="button" class="btn-ghost" id="nicknameClearBtn" data-i18n="resetNameBtn">استعادة الأصلي</button>
+          <button type="button" class="btn-ghost" id="nicknameCancelBtn" data-i18n="cancelBtn">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</body>
+</html>
